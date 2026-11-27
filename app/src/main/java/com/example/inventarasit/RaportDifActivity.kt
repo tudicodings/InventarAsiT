@@ -19,14 +19,14 @@ class RaportDifActivity : AppCompatActivity() {
         recyclerView = findViewById(R.id.recyclerViewRaportDif)
         recyclerView.layoutManager = LinearLayoutManager(this)
 
-        val produseRaport = ListaProduseHolder.listaProduse.filter { (it.stocScan).toInt() != 0 }
+        val toateProdusele = ListaProduseHolder.obtineProduse(this)
+        val produseRaport = toateProdusele.filter { (it.stocScan).toInt() != 0 }
         adapter = ProdusRaportAdapter(produseRaport)
         recyclerView.adapter = adapter
 
-        // buton scanare
         val btnScanare = findViewById<Button>(R.id.btnScanare)
         btnScanare.setOnClickListener {
-            val intent =  Intent(this, MainActivity::class.java)
+            val intent = Intent(this, MainActivity::class.java)
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             startActivity(intent)
             finish()

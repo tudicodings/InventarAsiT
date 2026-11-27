@@ -11,13 +11,11 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
-
-class MainActivity : AppCompatActivity(){
+class MainActivity : AppCompatActivity() {
 
     private lateinit var scanResultText: TextView
     public lateinit var listaProduse: List<Produs>
@@ -29,21 +27,23 @@ class MainActivity : AppCompatActivity(){
     private lateinit var salveazaStocBtn: Button
     private var produsCurent: Produs? = null
 
-    @RequiresApi(Build.VERSION_CODES.CUPCAKE)
     @SuppressLint("UnspecifiedRegisterReceiverFlag", "SetTextI18n")
-    override fun onCreate(savedInstanceState: Bundle?){
-        ListaProduseHolder.isModified = true
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         scanResultText = findViewById(R.id.scanResult)
-        listaProduse = ListaProduseHolder.listaProduse.ifEmpty {
-            citesteProduseDinCSV(this)
+
+        var produseIncarcate = ListaProduseHolder.obtineProduse(this)
+        if (produseIncarcate.isEmpty()) {
+            produseIncarcate = citesteProduseDinCSV(this)
+            if (produseIncarcate.isNotEmpty()) {
+                ListaProduseHolder.salveazaImport(this, produseIncarcate)
+            }
         }
+        listaProduse = produseIncarcate
         listaGlobalaProduse = listaProduse
 
-
-        // asculta intenturile de la zebra
         val filter = IntentFilter()
         filter.addAction("com.example.inventarasit.SCAN") // la fel ca in DataWedge
         
@@ -56,8 +56,8 @@ class MainActivity : AppCompatActivity(){
 
         hiddenInput = findViewById(R.id.hiddenScanInput)
         hiddenInput.requestFocus()
-        
-        // Permite introducerea manuală pentru telefoane normale
+
+        // Permite introducerea manuala pentru telefoane fara scanner integrat
         hiddenInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_NEXT) {
                 val data = hiddenInput.text.toString().trim()
@@ -77,13 +77,11 @@ class MainActivity : AppCompatActivity(){
             val stocNou = stocInput.text.toString().replace(",", ".").toDoubleOrNull()
 
             if (stocNou != null && produsCurent != null) {
-                produsCurent!!.stocScan += stocNou
+                ListaProduseHolder.adaugaStoc(this, produsCurent!!.codBare, stocNou)
                 scanResultText.text = "${produsCurent!!.nume}: $stocNou buc."
                 stocInput.text.clear()
                 
-                // Refresh detalii
                 cautaSiAfiseazaProdus(produsCurent!!.codBare)
-
             } else {
                 scanResultText.text = "Eroare: introduceți o valoare validă."
             }
@@ -91,7 +89,6 @@ class MainActivity : AppCompatActivity(){
             stocInput.text.clear()
         }
 
-        // buton home
         val btnInapoiMeniu = findViewById<Button>(R.id.btnInapoiMeniu)
         btnInapoiMeniu.setOnClickListener {
             val intent = Intent(this, MainMenuActivity::class.java)
@@ -101,9 +98,9 @@ class MainActivity : AppCompatActivity(){
         }
     }
 
-    private val scanReceiver: BroadcastReceiver = object : BroadcastReceiver(){
+    private val scanReceiver: BroadcastReceiver = object : BroadcastReceiver() {
         @SuppressLint("SetTextI18n")
-        override fun onReceive(context: Context?, intent: Intent?){
+        override fun onReceive(context: Context?, intent: Intent?) {
             val data = intent?.getStringExtra("com.symbol.datawedge.data_string")
             if (data != null) {
                 hiddenInput.setText(data)
@@ -133,7 +130,7 @@ class MainActivity : AppCompatActivity(){
         }
     }
 
-    override fun onDestroy(){
+    override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(scanReceiver)
     }

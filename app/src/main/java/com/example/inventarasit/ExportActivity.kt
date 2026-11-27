@@ -1,6 +1,5 @@
 package com.example.inventarasit
 
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -9,8 +8,6 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import java.io.File
 import java.io.FileWriter
 
@@ -27,22 +24,13 @@ class ExportActivity : AppCompatActivity() {
         val emailInput = findViewById<EditText>(R.id.emailInput)
         val btnTrimiteEmail = findViewById<Button>(R.id.btnTrimiteEmail)
 
-        // incarcam lista cu produsele actualizate
-        fun incarcaListaDinSharedPrefs(context: Context): List<Produs> {
-            val prefs = context.getSharedPreferences("MyPrefs", Context.MODE_PRIVATE)
-            val json = prefs.getString("listaProduse", null)
-            val gson = Gson()
-
-            val type = object : TypeToken<List<Produs>>() {}.type
-            return gson.fromJson(json, type) ?: emptyList()
+        val dbHelper = DatabaseHelper(this)
+        listaProduse = dbHelper.incarcaToateProdusele().ifEmpty {
+            ListaProduseHolder.obtineProduse(this)
         }
 
-        listaProduse = ListaProduseHolder.listaProduse
-
-        // generam CSV-ul (salvat în directorul aplicației)
         fisierCsv = genereazaFisierCSV(listaProduse)
 
-        // buton directionare trimitere mail
         btnTrimiteEmail.setOnClickListener {
             val email = emailInput.text.toString()
             if (email.isNotEmpty()) {
@@ -52,7 +40,6 @@ class ExportActivity : AppCompatActivity() {
             }
         }
 
-        // buton home
         val btnInapoiMeniu = findViewById<Button>(R.id.btnInapoiMeniu)
         btnInapoiMeniu.setOnClickListener {
             val intent = Intent(this, MainMenuActivity::class.java)
@@ -66,12 +53,10 @@ class ExportActivity : AppCompatActivity() {
         val csvFile = File(getExternalFilesDir(null), "export_stocuri.csv")
         val writer = FileWriter(csvFile)
 
-        // add coloana diferenta
         writer.append("\nCodMarfa;Nume;Locatie;CodBara;UM;Stoc Scanat;Cantitate Scriptica;Diferenta\n")
 
         for (produs in lista) {
             val diferenta = produs.stocInit - produs.stocScan
-            //val stocNou = String.format(Locale("ro", "RO"), "%4f", produs.stocScan)
             writer.append("${produs.codMarfa};${produs.nume};${produs.locatie};${produs.codBare};${produs.um};${produs.stocScan};${produs.stocInit};$diferenta\n")
         }
 
@@ -79,9 +64,6 @@ class ExportActivity : AppCompatActivity() {
         writer.close()
         return csvFile
     }
-
-    //TODO: TREBUIE DE ADAUGAT UN EXPORT SPECIAL PENTRU LOTURI
-
 
     private fun trimiteEmailCuFisier(destinatar: String, fisier: File) {
         val uri: Uri = FileProvider.getUriForFile(

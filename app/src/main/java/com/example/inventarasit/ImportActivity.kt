@@ -22,10 +22,11 @@ class ImportActivity : AppCompatActivity() {
         val btnAlegeCSV = findViewById<Button>(R.id.btnAlegeCSV)
 
         btnAlegeCSV.setOnClickListener {
-            if (ListaProduseHolder.isModified) {
+            val dbHelper = DatabaseHelper(this)
+            if (ListaProduseHolder.isModified || dbHelper.existaProduse()) {
                 AlertDialog.Builder(this)
                     .setTitle("Confirmare import")
-                    .setMessage("Ați modificat lista de produse. Sigur doriți să importați o listă nouă și să pierdeți modificările nesalvate?")
+                    .setMessage("Există date salvate în baza de date locală. Sigur doriți să importați o listă nouă și să înlocuiți datele existente?")
                     .setPositiveButton("Da") { _, _ ->
                         startImport()
                     }
@@ -60,10 +61,9 @@ class ImportActivity : AppCompatActivity() {
         if (requestCode == PICK_CSV_FILE && resultCode == Activity.RESULT_OK) {
             data?.data?.let { uri ->
                 val produseImportate = citesteProduseDinCSV(uri)
-                ListaProduseHolder.listaProduse = produseImportate
-                ListaProduseHolder.isModified = false // Reset flag on new import
+                ListaProduseHolder.salveazaImport(this, produseImportate)
 
-                Toast.makeText(this, "Importat ${produseImportate.size} produse!", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Importat ${produseImportate.size} produse în baza de date locală!", Toast.LENGTH_LONG).show()
 
                 // navigarea catre meniu
                 val intent = Intent(this, MainMenuActivity::class.java)
@@ -73,7 +73,6 @@ class ImportActivity : AppCompatActivity() {
             }
         }
     }
-
 
     private fun citesteProduseDinCSV(uri: Uri): List<Produs> {
         val produse = mutableListOf<Produs>()
@@ -88,26 +87,20 @@ class ImportActivity : AppCompatActivity() {
                     val nume = values[1]
                     val locatie = values[2]
                     val codBare = values[3]
-                    //val codBare = values[2]
                     val um = values[4]
                     val stocScan = values[5].toDoubleOrNull() ?: 0.0
-                    //val stocScan = values[3].toDoubleOrNull() ?: 0.0
                     val stocInit = values[6].toDoubleOrNull() ?: 0.0
                     val dataProd = values[7]
-                    //val dataProd = values[4]
 
                     produse.add(
                         Produs(
                             codMarfa = codMarfa,
                             nume = nume,
                             locatie = locatie,
-                            //locatie = "",
                             codBare = codBare,
                             um = um,
-                            //um = "",
                             stocScan = stocScan,
                             stocInit = stocInit,
-                            //stocInit = 0.0,
                             dataProdus = dataProd
                         )
                     )

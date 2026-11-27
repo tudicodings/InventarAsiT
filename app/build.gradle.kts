@@ -1,8 +1,32 @@
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+
+val versionPropsFile = file("version.properties")
+val versionProps = Properties()
+
+val autoBuildNumber: Int = if (versionPropsFile.exists()) {
+    versionProps.load(FileInputStream(versionPropsFile))
+    val buildNum = (versionProps.getProperty("BUILD_NUMBER", "1").toIntOrNull() ?: 1) + 1
+    versionProps.setProperty("BUILD_NUMBER", buildNum.toString())
+    versionProps.store(FileOutputStream(versionPropsFile), null)
+    buildNum
+} else {
+    versionProps.setProperty("BUILD_NUMBER", "1")
+    versionProps.store(FileOutputStream(versionPropsFile), null)
+    1
+}
+
+val formattedVersionName = String.format("%02d", autoBuildNumber)
 
 android {
     namespace = "com.example.inventarasit"
@@ -13,20 +37,19 @@ android {
         minSdk = 23
         //noinspection ExpiredTargetSdkVersion
         targetSdk = 26
-        versionCode = 1
-        versionName = "1.1a"
+        versionCode = autoBuildNumber
+        versionName = formattedVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     applicationVariants.all {
         outputs.all {
-            val apkName = "InventarAsiT-${versionName}.apk"
+            val dateStr = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+            val apkName = "InventarAsiT.${dateStr}.${versionName}.apk"
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName = apkName
         }
     }
-
-
 
     buildTypes {
         release {
@@ -70,7 +93,7 @@ dependencies {
     implementation(libs.androidx.appcompat)
     //implementation("org.postgresql:postgresql:42.7.3")
     //noinspection UseTomlInstead
-    implementation("com.google.code.gson:gson:2.13.2")
+    implementation("com.google.code.gson:gson:2.15.0")
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.recyclerview.v131)
     testImplementation(libs.junit)

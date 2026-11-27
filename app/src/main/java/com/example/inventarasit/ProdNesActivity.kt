@@ -19,14 +19,14 @@ class ProdNesActivity : AppCompatActivity() {
         recyclerView = findViewById(R.id.recyclerViewNescanate)
         recyclerView.layoutManager = LinearLayoutManager(this)
 
-        val produseNescanate = ListaProduseHolder.listaProduse.filter { it.stocScan == 0.0}
+        val toateProdusele = ListaProduseHolder.obtineProduse(this)
+        val produseNescanate = toateProdusele.filter { it.stocScan == 0.0 }
         adapter = ProdusNescanatAdapter(produseNescanate)
         recyclerView.adapter = adapter
 
-        // buton scanare
         val btnScanare = findViewById<Button>(R.id.btnScanare)
         btnScanare.setOnClickListener {
-            val intent =  Intent(this, MainActivity::class.java)
+            val intent = Intent(this, MainActivity::class.java)
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             startActivity(intent)
             finish()

@@ -12,7 +12,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import com.google.gson.Gson
 import java.io.BufferedReader
 import java.io.InputStreamReader
 
@@ -29,21 +28,25 @@ class GreutateActivity : AppCompatActivity() {
     private var produsCurent: Produs? = null
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag", "SetTextI18n")
-    override fun onCreate(savedInstanceState: Bundle?){
-        ListaProduseHolder.isModified = true
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_greutate)
 
         scanResultText = findViewById(R.id.scanResult)
-        listaProduse = ListaProduseHolder.listaProduse.ifEmpty {
-            citesteProduseDinCSV(this)
+
+        var produseIncarcate = ListaProduseHolder.obtineProduse(this)
+        if (produseIncarcate.isEmpty()) {
+            produseIncarcate = citesteProduseDinCSV(this)
+            if (produseIncarcate.isNotEmpty()) {
+                ListaProduseHolder.salveazaImport(this, produseIncarcate)
+            }
         }
+        listaProduse = produseIncarcate
         listaGlobalaProduse = listaProduse
 
-
-        // asculta intenturile de la zebra
+        // asculta intent de la zebra(scanner)
         val filter = IntentFilter()
-        filter.addAction("com.example.inventarasit.SCAN") // la fel ca in DataWedge
+        filter.addAction("com.example.inventarasit.SCAN")
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(scanReceiver, filter, Context.RECEIVER_EXPORTED)
@@ -54,8 +57,8 @@ class GreutateActivity : AppCompatActivity() {
 
         hiddenInput = findViewById(R.id.hiddenScanInput)
         hiddenInput.requestFocus()
-        
-        // Permite introducerea manuală pentru telefoane normale
+
+        //introducerea manuala de date de pe telefoane fara scanner integrat
         hiddenInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_NEXT) {
                 val data = hiddenInput.text.toString().trim()
@@ -75,13 +78,12 @@ class GreutateActivity : AppCompatActivity() {
             val stocNou = stocInput.text.toString().replace(",", ".").toDoubleOrNull()
 
             if (stocNou != null && produsCurent != null) {
-                produsCurent!!.stocScan = stocNou
+                ListaProduseHolder.seteazaStoc(this, produsCurent!!.codBare, stocNou)
                 scanResultText.text = "${produsCurent!!.nume}: $stocNou buc."
                 stocInput.text.clear()
 
-                // Refresh detalii
+                // refresh detalii
                 cautaSiAfiseazaProdus(produsCurent!!.codBare)
-
             } else {
                 scanResultText.text = "Eroare: introduceți o valoare validă."
             }
@@ -89,7 +91,6 @@ class GreutateActivity : AppCompatActivity() {
             stocInput.text.clear()
         }
 
-        //buton home
         val btnInapoiMeniu = findViewById<Button>(R.id.btnInapoiMeniu)
         btnInapoiMeniu.setOnClickListener {
             val intent = Intent(this, MainMenuActivity::class.java)
@@ -99,9 +100,9 @@ class GreutateActivity : AppCompatActivity() {
         }
     }
 
-    private val scanReceiver: BroadcastReceiver = object : BroadcastReceiver(){
+    private val scanReceiver: BroadcastReceiver = object : BroadcastReceiver() {
         @SuppressLint("SetTextI18n")
-        override fun onReceive(context: Context?, intent: Intent?){
+        override fun onReceive(context: Context?, intent: Intent?) {
             val data = intent?.getStringExtra("com.symbol.datawedge.data_string")
             if (data != null) {
                 hiddenInput.setText(data)
@@ -132,12 +133,11 @@ class GreutateActivity : AppCompatActivity() {
         }
     }
 
-    override fun onDestroy(){
+    override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(scanReceiver)
     }
 
-    // citire din fisier Excel
     fun citesteProduseDinCSV(context: Context): List<Produs> {
         val produse = mutableListOf<Produs>()
         try {
